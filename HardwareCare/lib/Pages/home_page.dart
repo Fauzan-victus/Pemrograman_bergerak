@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/device_model.dart';
@@ -48,20 +50,75 @@ class _HomePageState extends State<HomePage> {
   bool _soundNotifEnabled = true;
   bool _vibrationNotifEnabled = true;
 
+  OverlayEntry? _activeBannerEntry;
+
   String get _cleanNotifName => _userName.replaceAll('~', '').trim();
 
-  // Helper untuk menentukan key penyimpanan berdasarkan email akun
   String _getKey(String baseKey) {
     if (_currentUserEmail == 'aphro@gmail.com') {
-      return baseKey; // Key utama untuk akun Aphro
+      return baseKey;
     }
-    return '${baseKey}_$_currentUserEmail'; // Key terpisah untuk akun lain
+    return '${baseKey}_$_currentUserEmail';
   }
 
   @override
   void initState() {
     super.initState();
+    NotificationService.onInAppBanner = _showInAppPopupBanner;
     _loadDataFromStorage();
+  }
+
+  @override
+  void dispose() {
+    if (NotificationService.onInAppBanner == _showInAppPopupBanner) {
+      NotificationService.onInAppBanner = null;
+    }
+    _removeActiveBanner();
+    super.dispose();
+  }
+
+  void _removeActiveBanner() {
+    _activeBannerEntry?.remove();
+    _activeBannerEntry = null;
+  }
+
+  /// Menampilkan spanduk pop-up melayang dari atas layar (mirip pop-up WhatsApp/SMS)
+  void _showInAppPopupBanner(String title, String body) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _removeActiveBanner();
+
+      if (_vibrationNotifEnabled) {
+        HapticFeedback.mediumImpact();
+      }
+
+      late OverlayEntry entry;
+      entry = OverlayEntry(
+        builder: (ctx) => _FloatingHeadsUpBanner(
+          title: title,
+          body: body,
+          onDismissed: () {
+            if (_activeBannerEntry == entry) {
+              _removeActiveBanner();
+            }
+          },
+          onTap: () {
+            if (_activeBannerEntry == entry) {
+              _removeActiveBanner();
+            }
+            if (mounted) {
+              setState(() {
+                _selectedIndex = 2;
+                _markNotificationsAsRead();
+              });
+            }
+          },
+        ),
+      );
+
+      _activeBannerEntry = entry;
+      Overlay.of(context, rootOverlay: true).insert(entry);
+    });
   }
 
   // 1. Memuat data berdasarkan Akun yang sedang Login
@@ -107,7 +164,6 @@ class _HomePageState extends State<HomePage> {
         _acknowledgedDeadlineIds.addAll(savedAcknowledged);
         _unreadActivityCount = savedUnreadCount;
 
-        // Profil Akun
         if (_currentUserEmail == 'aphro@gmail.com') {
           _userName = prefs.getString(_getKey('saved_user_name')) ?? 'Aphro ~';
           _userHandle = prefs.getString(_getKey('saved_user_handle')) ?? '@aphro_only1';
@@ -140,7 +196,6 @@ class _HomePageState extends State<HomePage> {
           _saveDataToStorage();
         }
       } else {
-        // Mode Guest (Belum Login)
         laptops = [];
         histories = [];
         activityNotifications = [];
@@ -153,7 +208,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   // 2. Generator Notifikasi Dinamis H-7, Batas Hari Ini, hingga Terlewat
-  bool _checkAndAddDeadlineNotifications() {
+  bool _checkAndAddDeadlineNotifications({bool showBanner = true}) {
     if (!_activityNotifEnabled || laptops.isEmpty) return false;
     bool hasNewNotif = false;
 
@@ -180,6 +235,15 @@ class _HomePageState extends State<HomePage> {
             _unreadActivityCount++;
           }
           hasNewNotif = true;
+
+          NotificationService.showInstantNotification(
+            id: (laptop.id.hashCode ^ daysLeft) & 0x7FFFFFFF,
+            title: 'Pengingat Maintenance HardwareCare',
+            body: notifText,
+            sound: _soundNotifEnabled,
+            vibration: _vibrationNotifEnabled,
+            showBanner: showBanner,
+          );
         }
       }
     }
@@ -286,6 +350,8 @@ class _HomePageState extends State<HomePage> {
                   id: DateTime.now().millisecondsSinceEpoch & 0x7FFFFFFF,
                   title: 'Device Dihapus',
                   body: 'Device “$laptopName” telah dihapus dari daftar pemantauan.',
+                  sound: _soundNotifEnabled,
+                  vibration: _vibrationNotifEnabled,
                 );
               }
 
@@ -319,6 +385,7 @@ class _HomePageState extends State<HomePage> {
             _unreadActivityCount++;
           }
         }
+        _checkAndAddDeadlineNotifications(showBanner: false);
         _selectedIndex = 0;
       });
 
@@ -329,6 +396,8 @@ class _HomePageState extends State<HomePage> {
           id: DateTime.now().millisecondsSinceEpoch & 0x7FFFFFFF,
           title: 'Device Ditambahkan',
           body: 'Device “${newLaptop.name}” berhasil ditambahkan ke daftar pemantauan.',
+          sound: _soundNotifEnabled,
+          vibration: _vibrationNotifEnabled,
         );
       }
 
@@ -336,12 +405,14 @@ class _HomePageState extends State<HomePage> {
         NotificationService.scheduleSevenDayReminder(
           newLaptop,
           userName: _cleanNotifName,
+          sound: _soundNotifEnabled,
+          vibration: _vibrationNotifEnabled,
+          showBanner: false,
         );
       }
     }
   }
 
-  // Validasi Akun Khusus (aphro@gmail.com) dan Akun Lain
   Future<void> _openLoginOverlay() async {
     final result = await showDialog<Map<String, dynamic>>(
       context: context,
@@ -357,7 +428,6 @@ class _HomePageState extends State<HomePage> {
       final String accountsJson = prefs.getString('registered_accounts') ?? '{}';
       final Map<String, dynamic> registeredAccounts = jsonDecode(accountsJson);
 
-      // Validasi Login Akun Utama (aphro@gmail.com)
       if (inputEmail == 'aphro@gmail.com') {
         if (inputPassword != '12345678') {
           if (!mounted) return;
@@ -373,7 +443,6 @@ class _HomePageState extends State<HomePage> {
           return;
         }
       } else if (registeredAccounts.containsKey(inputEmail)) {
-        // Validasi Login Akun yang Pernah Didaftarkan
         final String savedPassword = registeredAccounts[inputEmail]['password'] ?? '';
         if (inputPassword != savedPassword) {
           if (!mounted) return;
@@ -808,6 +877,9 @@ class _HomePageState extends State<HomePage> {
                             NotificationService.scheduleSevenDayReminder(
                               updatedLaptop,
                               userName: _cleanNotifName,
+                              sound: _soundNotifEnabled,
+                              vibration: _vibrationNotifEnabled,
+                              showBanner: false,
                             );
                           }
                         }
@@ -921,6 +993,8 @@ class _HomePageState extends State<HomePage> {
                       id: DateTime.now().millisecondsSinceEpoch & 0x7FFFFFFF,
                       title: 'Maintenance Selesai',
                       body: 'Maintenance untuk “${updatedLaptop.name}” telah selesai dicatat dalam riwayat.',
+                      sound: _soundNotifEnabled,
+                      vibration: _vibrationNotifEnabled,
                     );
                   }
 
@@ -928,6 +1002,9 @@ class _HomePageState extends State<HomePage> {
                     NotificationService.scheduleSevenDayReminder(
                       updatedLaptop,
                       userName: _cleanNotifName,
+                      sound: _soundNotifEnabled,
+                      vibration: _vibrationNotifEnabled,
+                      showBanner: false,
                     );
                   }
                 }
@@ -1101,6 +1178,191 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Widget Spanduk Pop-Up Melayang (Heads-Up Notification Banner)
+class _FloatingHeadsUpBanner extends StatefulWidget {
+  final String title;
+  final String body;
+  final VoidCallback onDismissed;
+  final VoidCallback onTap;
+
+  const _FloatingHeadsUpBanner({
+    required this.title,
+    required this.body,
+    required this.onDismissed,
+    required this.onTap,
+  });
+
+  @override
+  State<_FloatingHeadsUpBanner> createState() => _FloatingHeadsUpBannerState();
+}
+
+class _FloatingHeadsUpBannerState extends State<_FloatingHeadsUpBanner>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<Offset> _slideAnimation;
+  Timer? _autoHideTimer;
+  bool _isClosing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 300),
+    );
+    _slideAnimation = Tween<Offset>(
+      begin: const Offset(0, -1.2),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeOutCubic,
+    ));
+
+    _controller.forward();
+    _autoHideTimer = Timer(const Duration(seconds: 4), _closeBanner);
+  }
+
+  Future<void> _closeBanner() async {
+    if (_isClosing) return;
+    _isClosing = true;
+    _autoHideTimer?.cancel();
+    if (mounted) {
+      await _controller.reverse();
+    }
+    widget.onDismissed();
+  }
+
+  @override
+  void dispose() {
+    _autoHideTimer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final double topPadding = MediaQuery.of(context).padding.top + 8;
+
+    return Positioned(
+      top: topPadding,
+      left: 14,
+      right: 14,
+      child: SlideTransition(
+        position: _slideAnimation,
+        child: Dismissible(
+          key: UniqueKey(),
+          direction: DismissDirection.up,
+          onDismissed: (_) {
+            _autoHideTimer?.cancel();
+            widget.onDismissed();
+          },
+          child: Material(
+            color: Colors.transparent,
+            child: GestureDetector(
+              onTap: () {
+                _autoHideTimer?.cancel();
+                widget.onTap();
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF262626),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.14),
+                    width: 1,
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color.fromRGBO(0, 0, 0, 0.35),
+                      blurRadius: 16,
+                      offset: Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      padding: const EdgeInsets.all(5),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Image.asset(
+                        'assets/images/logo_hc.png',
+                        fit: BoxFit.contain,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Center(
+                            child: Text(
+                              'HC',
+                              style: GoogleFonts.goldman(
+                                color: const Color(0xFF333333),
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  widget.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.goldman(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                'Baru saja',
+                                style: GoogleFonts.instrumentSans(
+                                  fontSize: 10,
+                                  color: const Color(0xFFB4C3C2),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            widget.body,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.instrumentSans(
+                              fontSize: 12.5,
+                              height: 1.35,
+                              color: Colors.white.withValues(alpha: 0.92),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );

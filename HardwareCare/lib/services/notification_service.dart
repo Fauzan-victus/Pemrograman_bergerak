@@ -7,18 +7,34 @@ class NotificationService {
   static final FlutterLocalNotificationsPlugin _notificationsPlugin =
       FlutterLocalNotificationsPlugin();
 
-  static const AndroidNotificationDetails _androidDetails =
-      AndroidNotificationDetails(
-    'hardwarecare_channel',
-    'Pengingat Maintenance',
-    channelDescription: 'Notifikasi pengingat jadwal maintenance device',
-    importance: Importance.max,
-    priority: Priority.high,
-    icon: '@mipmap/ic_launcher',
-  );
+  /// Callback untuk menampilkan spanduk pop-up melayang di dalam aplikasi (foreground)
+  static void Function(String title, String body)? onInAppBanner;
 
-  static const NotificationDetails _notificationDetails =
-      NotificationDetails(android: _androidDetails);
+  static NotificationDetails _buildNotificationDetails({
+    required String body,
+    bool sound = true,
+    bool vibration = true,
+  }) {
+    final String channelId =
+        'hardwarecare_headsup_v3_${sound ? 's1' : 's0'}_${vibration ? 'v1' : 'v0'}';
+
+    final AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
+      channelId,
+      'Notifikasi Pop-Up HardwareCare',
+      channelDescription: 'Notifikasi pop-up pengingat dan aktivitas maintenance',
+      importance: Importance.max,
+      priority: Priority.max,
+      category: AndroidNotificationCategory.message,
+      playSound: sound,
+      enableVibration: vibration,
+      visibility: NotificationVisibility.public,
+      ticker: 'HardwareCare',
+      icon: '@mipmap/ic_launcher',
+      styleInformation: BigTextStyleInformation(body),
+    );
+
+    return NotificationDetails(android: androidDetails);
+  }
 
   static Future<void> init() async {
     tz.initializeTimeZones();
@@ -32,35 +48,62 @@ class NotificationService {
 
     await _notificationsPlugin.initialize(initSettings);
 
-    // Minta izin notifikasi pada Android 13+
-    await _notificationsPlugin
+    final androidPlugin = _notificationsPlugin
         .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>()
-        ?.requestNotificationsPermission();
+            AndroidFlutterLocalNotificationsPlugin>();
+
+    // Minta izin notifikasi pada Android 13+
+    await androidPlugin?.requestNotificationsPermission();
+
+    // Daftarkan channel utama secara eksplisit dengan Importance.max saat startup
+    const AndroidNotificationChannel defaultChannel = AndroidNotificationChannel(
+      'hardwarecare_headsup_v3_s1_v1',
+      'Notifikasi Pop-Up HardwareCare',
+      description: 'Notifikasi pop-up pengingat dan aktivitas maintenance',
+      importance: Importance.max,
+      playSound: true,
+      enableVibration: true,
+    );
+
+    await androidPlugin?.createNotificationChannel(defaultChannel);
   }
 
   static int _getSafeId(String deviceId) {
     return deviceId.hashCode & 0x7FFFFFFF;
   }
 
-  /// Menampilkan notifikasi pop-up langsung (untuk tambah device, hapus device, atau tenggat <= 7 hari)
+  /// Menampilkan notifikasi pop-up (in-app floating banner + notifikasi bar Android)
   static Future<void> showInstantNotification({
     required int id,
     required String title,
     required String body,
+    bool sound = true,
+    bool vibration = true,
+    bool showBanner = true,
   }) async {
+    if (showBanner) {
+      onInAppBanner?.call(title, body);
+    }
+
     await _notificationsPlugin.show(
       id,
       title,
       body,
-      _notificationDetails,
+      _buildNotificationDetails(
+        body: body,
+        sound: sound,
+        vibration: vibration,
+      ),
     );
   }
 
-  /// Menjadwalkan pengingat otomatis H-7 sebelum jadwal maintenance
+  /// Menjadwalkan pengingat pop-up otomatis H-7 sebelum jadwal maintenance
   static Future<void> scheduleSevenDayReminder(
     DeviceModel laptop, {
     String userName = 'Aphro',
+    bool sound = true,
+    bool vibration = true,
+    bool showBanner = true,
   }) async {
     final int notifId = _getSafeId(laptop.id);
 
@@ -79,12 +122,26 @@ class NotificationService {
 
     // Jika sisa waktu sudah <= 7 hari, langsung munculkan pengingat hari ini
     if (daysLeft <= 7) {
-      final int displayDays = daysLeft < 0 ? 0 : daysLeft;
+      String bodyText;
+      if (daysLeft > 0) {
+        bodyText =
+            'Hai $userName~!, sisa waktu maintenance device “${laptop.name}” kamu sisa $daysLeft hari lagi nih, yuk segera maintenance jangan sampai terlambat 🗿';
+      } else if (daysLeft == 0) {
+        bodyText =
+            'Hai $userName~!, device “${laptop.name}” kamu telah memasuki batas waktu maintenance hari ini, yuk segera lakukan maintenance 🗿';
+      } else {
+        final int overdueDays = daysLeft.abs();
+        bodyText =
+            'Hai $userName~!, device “${laptop.name}” telah melewati batas waktu maintenance $overdueDays hari, yuk segera lakukan maintenance agar laptop kamu tetap prima 🗿';
+      }
+
       await showInstantNotification(
         id: notifId,
         title: 'Pengingat Maintenance HardwareCare',
-        body:
-            'Hai $userName ~!, sisa waktu maintenance device “${laptop.name}” kamu sisa $displayDays hari lagi nih, yuk segera maintenance jangan sampai terlambat 🗿',
+        body: bodyText,
+        sound: sound,
+        vibration: vibration,
+        showBanner: showBanner,
       );
       return;
     }
@@ -101,12 +158,19 @@ class NotificationService {
     );
 
     if (scheduledTime.isAfter(tz.TZDateTime.now(tz.local))) {
+      final String scheduledBody =
+          'Hai $userName~!, sisa waktu maintenance device “${laptop.name}” kamu sisa 7 hari lagi nih, yuk segera maintenance jangan sampai terlambat 🗿';
+
       await _notificationsPlugin.zonedSchedule(
         notifId,
         'Pengingat Maintenance HardwareCare',
-        'Hai $userName ~!, sisa waktu maintenance device “${laptop.name}” kamu sisa 7 hari lagi nih, yuk segera maintenance jangan sampai terlambat 🗿',
+        scheduledBody,
         scheduledTime,
-        _notificationDetails,
+        _buildNotificationDetails(
+          body: scheduledBody,
+          sound: sound,
+          vibration: vibration,
+        ),
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,

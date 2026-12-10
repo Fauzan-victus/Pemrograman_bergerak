@@ -346,59 +346,18 @@ class _HomePageState extends State<HomePage> {
     final result = await showDialog<Map<String, dynamic>>(
       context: context,
       barrierColor: Colors.black.withValues(alpha: 0.45),
-      builder: (context) => LoginOverlayDialog(
-        onCreateAccountTap: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Silakan masukkan email & password pada form Login untuk masuk',
-                style: GoogleFonts.instrumentSans(),
-              ),
-              backgroundColor: const Color(0xFF333333),
-            ),
-          );
-        },
-      ),
+      builder: (context) => const LoginOverlayDialog(),
     );
 
     if (result != null) {
-      // 1. Deteksi Email dari berbagai kemungkinan key
-      String inputEmail = '';
-      if (result.containsKey('email')) {
-        inputEmail = result['email'].toString();
-      } else if (result.containsKey('username')) {
-        inputEmail = result['username'].toString();
-      } else {
-        for (var entry in result.entries) {
-          if (entry.value.toString().contains('@')) {
-            inputEmail = entry.value.toString();
-            break;
-          }
-        }
-      }
-      inputEmail = inputEmail.trim().toLowerCase();
+      final prefs = await SharedPreferences.getInstance();
+      final String inputEmail = (result['email'] ?? '').toString().trim().toLowerCase();
+      final String inputPassword = (result['password'] ?? '').toString().trim();
 
-      // 2. Deteksi Password dari berbagai kemungkinan key atau nilai non-email
-      String inputPassword = '';
-      if (result.containsKey('password')) {
-        inputPassword = result['password'].toString();
-      } else if (result.containsKey('pass')) {
-        inputPassword = result['pass'].toString();
-      } else if (result.containsKey('pw')) {
-        inputPassword = result['pw'].toString();
-      } else if (result.containsKey('pwd')) {
-        inputPassword = result['pwd'].toString();
-      } else {
-        for (var entry in result.entries) {
-          if (!entry.value.toString().contains('@')) {
-            inputPassword = entry.value.toString();
-            break;
-          }
-        }
-      }
-      inputPassword = inputPassword.trim();
+      final String accountsJson = prefs.getString('registered_accounts') ?? '{}';
+      final Map<String, dynamic> registeredAccounts = jsonDecode(accountsJson);
 
-      // 3. Validasi Akun Khusus (aphro@gmail.com)
+      // Validasi Login Akun Utama (aphro@gmail.com)
       if (inputEmail == 'aphro@gmail.com') {
         if (inputPassword != '12345678') {
           if (!mounted) return;
@@ -413,9 +372,24 @@ class _HomePageState extends State<HomePage> {
           );
           return;
         }
+      } else if (registeredAccounts.containsKey(inputEmail)) {
+        // Validasi Login Akun yang Pernah Didaftarkan
+        final String savedPassword = registeredAccounts[inputEmail]['password'] ?? '';
+        if (inputPassword != savedPassword) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Password salah! Silakan periksa kembali password Anda.',
+                style: GoogleFonts.instrumentSans(),
+              ),
+              backgroundColor: Colors.redAccent,
+            ),
+          );
+          return;
+        }
       }
 
-      final prefs = await SharedPreferences.getInstance();
       await prefs.setBool('is_logged_in', true);
       await prefs.setString('logged_in_email', inputEmail);
 

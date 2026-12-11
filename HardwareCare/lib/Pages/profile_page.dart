@@ -14,6 +14,7 @@ class ProfilePage extends StatelessWidget {
   final List<DeviceModel> laptops;
   final VoidCallback onLoginTap;
   final VoidCallback onEditProfileTap;
+  final VoidCallback onSwitchAccountTap;
   final VoidCallback onLogoutTap;
 
   const ProfilePage({
@@ -27,6 +28,7 @@ class ProfilePage extends StatelessWidget {
     required this.laptops,
     required this.onLoginTap,
     required this.onEditProfileTap,
+    required this.onSwitchAccountTap,
     required this.onLogoutTap,
   });
 
@@ -137,7 +139,7 @@ class ProfilePage extends StatelessWidget {
                       ),
               ),
 
-              // Hanya menyisakan Tombol Settings di pojok kanan atas banner
+              // Tombol Settings di pojok kanan atas banner
               SafeArea(
                 bottom: false,
                 child: Padding(
@@ -251,7 +253,7 @@ class ProfilePage extends StatelessWidget {
 
         const SizedBox(height: 16),
 
-        // Tombol Edit Profile + Tombol Share
+        // Tombol Edit Profile + Tombol Beralih Akun
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Row(
@@ -296,37 +298,27 @@ class ProfilePage extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 9),
-              GestureDetector(
-                onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        'Tautan profil $userHandle disalin!',
-                        style: GoogleFonts.instrumentSans(),
-                      ),
-                      backgroundColor: const Color(0xFF333333),
+              Tooltip(
+                message: 'Beralih Akun',
+                child: GestureDetector(
+                  onTap: onSwitchAccountTap,
+                  child: Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFB4C3C2),
+                      borderRadius: BorderRadius.circular(10),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color.fromRGBO(0, 0, 0, 0.25),
+                          blurRadius: 4,
+                          offset: Offset(0, 2),
+                        ),
+                      ],
                     ),
-                  );
-                },
-                child: Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFB4C3C2),
-                    borderRadius: BorderRadius.circular(10),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color.fromRGBO(0, 0, 0, 0.25),
-                        blurRadius: 4,
-                        offset: Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  alignment: Alignment.center,
-                  child: Transform.flip(
-                    flipX: true,
+                    alignment: Alignment.center,
                     child: const Icon(
-                      Icons.reply,
+                      Icons.swap_horiz_rounded,
                       size: 22,
                       color: Colors.black,
                     ),

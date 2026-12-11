@@ -526,6 +526,243 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
+  Future<void> _switchToAccount(String targetEmail) async {
+    final normalizedEmail = targetEmail.trim().toLowerCase();
+    if (normalizedEmail == _currentUserEmail) return;
+
+    // Simpan data akun yang sedang aktif sebelum berpindah
+    await _saveDataToStorage();
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('is_logged_in', true);
+    await prefs.setString('logged_in_email', normalizedEmail);
+
+    await _loadDataFromStorage();
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Berhasil beralih ke akun $_userName',
+          style: GoogleFonts.instrumentSans(),
+        ),
+        duration: const Duration(seconds: 2),
+        backgroundColor: const Color(0xFF333333),
+      ),
+    );
+  }
+
+  Future<void> _openSwitchAccountSheet() async {
+    final prefs = await SharedPreferences.getInstance();
+    final String accountsJson = prefs.getString('registered_accounts') ?? '{}';
+    final Map<String, dynamic> registeredAccounts = jsonDecode(accountsJson);
+
+    // Kumpulkan daftar seluruh akun (akun utama + akun terdaftar + akun aktif)
+    final List<String> allEmails = ['aphro@gmail.com'];
+    for (final email in registeredAccounts.keys) {
+      final clean = email.trim().toLowerCase();
+      if (clean.isNotEmpty && !allEmails.contains(clean)) {
+        allEmails.add(clean);
+      }
+    }
+    if (_currentUserEmail.isNotEmpty && !allEmails.contains(_currentUserEmail)) {
+      allEmails.add(_currentUserEmail);
+    }
+
+    // Siapkan metadata tampilan masing-masing akun
+    final List<Map<String, dynamic>> accountItems = allEmails.map((email) {
+      final bool isMain = email == 'aphro@gmail.com';
+      final String prefix = isMain ? '' : '_$email';
+
+      final String fallbackName = isMain
+          ? 'Aphro ~'
+          : (registeredAccounts[email]?['name']?.toString() ?? email.split('@').first);
+      final String name = prefs.getString('saved_user_name$prefix') ?? fallbackName;
+      final String handle = prefs.getString('saved_user_handle$prefix') ??
+          (isMain ? '@aphro_only1' : '@${fallbackName.toLowerCase().replaceAll(RegExp(r'\s+'), '_')}');
+      final String? avatarPath = prefs.getString('saved_avatar_path$prefix');
+      final File? avatar = (avatarPath != null && avatarPath.isNotEmpty && File(avatarPath).existsSync())
+          ? File(avatarPath)
+          : null;
+
+      return {
+        'email': email,
+        'name': name,
+        'handle': handle,
+        'avatar': avatar,
+      };
+    }).toList();
+
+    if (!mounted) return;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Handle bar atas
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFD0D0D0),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  'Beralih Akun',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.goldman(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w400,
+                    color: const Color(0xFF333333),
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // Daftar akun tersimpan
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 280),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: accountItems.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
+                    itemBuilder: (context, index) {
+                      final item = accountItems[index];
+                      final String email = item['email'];
+                      final String name = item['name'];
+                      final String handle = item['handle'];
+                      final File? avatar = item['avatar'];
+                      final bool isActive = email == _currentUserEmail;
+
+                      return InkWell(
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          if (!isActive) {
+                            _switchToAccount(email);
+                          }
+                        },
+                        borderRadius: BorderRadius.circular(14),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                          decoration: BoxDecoration(
+                            color: isActive
+                                ? const Color(0xFFB4C3C2).withValues(alpha: 0.25)
+                                : const Color(0xFFF7F8F8),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: isActive ? const Color(0xFF333333) : const Color(0xFFE0E0E0),
+                              width: isActive ? 1.3 : 1,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              CircleAvatar(
+                                radius: 22,
+                                backgroundColor: const Color(0xFFE4E8E8),
+                                backgroundImage: avatar != null ? FileImage(avatar) : null,
+                                child: avatar == null
+                                    ? const Icon(Icons.person, color: Color(0xFF333333), size: 22)
+                                    : null,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.goldman(
+                                        fontSize: 14,
+                                        color: const Color(0xFF181818),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      '$handle • $email',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.instrumentSans(
+                                        fontSize: 11.5,
+                                        color: const Color(0xFF6E6E6E),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              if (isActive)
+                                const Icon(
+                                  Icons.check_circle_rounded,
+                                  color: Color(0xFF333333),
+                                  size: 22,
+                                )
+                              else
+                                const Icon(
+                                  Icons.arrow_forward_ios_rounded,
+                                  color: Color(0xFF9E9E9E),
+                                  size: 15,
+                                ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+
+                const SizedBox(height: 16),
+
+                // Tombol Tambah / Login ke Akun Baru
+                SizedBox(
+                  height: 44,
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      _openLoginOverlay();
+                    },
+                    icon: const Icon(Icons.person_add_alt_1_rounded, size: 18, color: Colors.black),
+                    label: Text(
+                      'Tambah / Masuk Akun Lain',
+                      style: GoogleFonts.goldman(
+                        fontSize: 13.5,
+                        color: Colors.black,
+                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFB4C3C2),
+                      foregroundColor: Colors.black,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final bool showStandardHeader = !(_selectedIndex == 3 && _isLoggedIn);
@@ -719,6 +956,7 @@ class _HomePageState extends State<HomePage> {
           laptops: laptops,
           onLoginTap: _openLoginOverlay,
           onEditProfileTap: _openEditProfilePage,
+          onSwitchAccountTap: _openSwitchAccountSheet,
           onLogoutTap: _handleLogout,
         );
       default:

@@ -16,11 +16,9 @@ class ChecklistPage extends StatefulWidget {
 
 class _ChecklistPageState extends State<ChecklistPage> {
   final Map<String, bool> _tasks = {
-    'Pembersihan Debu Kipas & Heatsink': false,
+    'Pembersihan Debu Internal (Kipas, Heatsink & Casing)': false,
     'Penggantian Thermal Paste CPU/GPU': false,
-    'Pemeriksaan & Pembersihan Kipas (Fan)': false,
-    'Pemeriksaan Port & Keyboard': false,
-    'Pemeriksaan Suhu Operating (Stress Test)': false,
+    'Pengecekan Fungsi Fisik (Keyboard, Touchpad, Layar & Port)': false,
   };
 
   File? _proofImage;

@@ -15,11 +15,9 @@
 
 2. 📝 Checklist & Dokumentasi Maintenance
 - **Checklist Tindakan Perawatan**: Memastikan setiap poin pemeliharaan tercatat dengan baik:
-  - Pembersihan debu kipas & heatsink
-  - Penggantian *thermal paste* CPU/GPU
-  - Pemeriksaan & pembersihan kipas (fan)
-  - Pemeriksaan port & keyboard
-  - Pengujian suhu operating (*stress test*)
+  - Pembersihan Debu Internal (Kipas, Heatsink & Casing)
+  - Penggantian Thermal Paste CPU/GPU
+  - Pengecekan Fungsi Fisik (Keyboard, Touchpad, Layar & Port)
 - **Dokumentasi Foto Bukti**: Lampiran foto kondisi fisik perangkat sebelum/sesudah pemeliharaan sebagai catatan histori.
 
 3. 🔔 Sistem Notifikasi & Pengingat Pintar

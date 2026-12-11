@@ -49,3 +49,4 @@
 - 📂 `Analisis kebutuhan ( git projek )/` : Berkas dokumentasi analisis kebutuhan sistem.
 - 📂 `UTS/` : Berkas tugas dan evaluasi Tengah Semester.
 - 📂 `Gambar desain perancangan`.
+- 📂 `scrcpy-win64-v3.3.4`. : aplikasi gratis dan sumber terbuka (open-source) untuk menampilkan dan mengontrol layar HP Android langsung dari komputer

@@ -526,6 +526,85 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
+  Future<void> _handleDeleteAccount() async {
+    if (_currentUserEmail.isEmpty) return;
+
+    // Lindungi akun utama agar tidak terhapus
+    if (_currentUserEmail == 'aphro@gmail.com') {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Akun utama (aphro@gmail.com) tidak dapat dihapus.',
+            style: GoogleFonts.instrumentSans(),
+          ),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+      return;
+    }
+
+    // Batalkan semua jadwal pengingat notifikasi untuk device di akun ini
+    for (final laptop in laptops) {
+      await NotificationService.cancelReminder(laptop.id);
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+
+    // Hapus kredensial akun dari daftar registered_accounts
+    final String accountsJson = prefs.getString('registered_accounts') ?? '{}';
+    final Map<String, dynamic> registeredAccounts = jsonDecode(accountsJson);
+    registeredAccounts.remove(_currentUserEmail);
+    await prefs.setString('registered_accounts', jsonEncode(registeredAccounts));
+
+    // Hapus seluruh data penyimpanan milik akun ini
+    final List<String> keysToRemove = [
+      _getKey('saved_laptops'),
+      _getKey('saved_histories'),
+      _getKey('saved_notifications'),
+      _getKey('saved_acknowledged_ids'),
+      _getKey('saved_unread_count'),
+      _getKey('saved_user_name'),
+      _getKey('saved_user_handle'),
+      _getKey('saved_user_bio'),
+      _getKey('saved_avatar_path'),
+      _getKey('saved_banner_path'),
+    ];
+
+    for (final key in keysToRemove) {
+      await prefs.remove(key);
+    }
+
+    await prefs.setBool('is_logged_in', false);
+    await prefs.setString('logged_in_email', '');
+
+    if (!mounted) return;
+    setState(() {
+      _isLoggedIn = false;
+      _currentUserEmail = '';
+      laptops.clear();
+      histories.clear();
+      activityNotifications.clear();
+      _acknowledgedDeadlineIds.clear();
+      _unreadActivityCount = 0;
+      _avatarFile = null;
+      _bannerFile = null;
+      _userName = 'Aphro ~';
+      _userHandle = '@aphro_only1';
+      _userBio = 'Tujuan utama adalah Collecting waifu’s';
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Akun berhasil dihapus secara permanen.',
+          style: GoogleFonts.instrumentSans(),
+        ),
+        backgroundColor: const Color(0xFF333333),
+      ),
+    );
+  }
+
   Future<void> _switchToAccount(String targetEmail) async {
     final normalizedEmail = targetEmail.trim().toLowerCase();
     if (normalizedEmail == _currentUserEmail) return;
@@ -958,6 +1037,7 @@ class _HomePageState extends State<HomePage> {
           onEditProfileTap: _openEditProfilePage,
           onSwitchAccountTap: _openSwitchAccountSheet,
           onLogoutTap: _handleLogout,
+          onDeleteAccountTap: _handleDeleteAccount,
         );
       default:
         return _buildBerandaContent();

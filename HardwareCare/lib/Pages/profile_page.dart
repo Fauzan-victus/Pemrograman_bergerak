@@ -16,6 +16,7 @@ class ProfilePage extends StatelessWidget {
   final VoidCallback onEditProfileTap;
   final VoidCallback onSwitchAccountTap;
   final VoidCallback onLogoutTap;
+  final VoidCallback onDeleteAccountTap;
 
   const ProfilePage({
     super.key,
@@ -30,6 +31,7 @@ class ProfilePage extends StatelessWidget {
     required this.onEditProfileTap,
     required this.onSwitchAccountTap,
     required this.onLogoutTap,
+    required this.onDeleteAccountTap,
   });
 
   int _getDaysLeft(DateTime targetDate) {
@@ -155,6 +157,7 @@ class ProfilePage extends StatelessWidget {
                             isScrollControlled: true,
                             builder: (context) => AppSettingsBottomSheet(
                               onLogoutTap: onLogoutTap,
+                              onDeleteAccountTap: onDeleteAccountTap,
                             ),
                           );
                         },

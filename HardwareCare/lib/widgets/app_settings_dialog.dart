@@ -3,10 +3,12 @@ import 'package:google_fonts/google_fonts.dart';
 
 class AppSettingsBottomSheet extends StatelessWidget {
   final VoidCallback onLogoutTap;
+  final VoidCallback? onDeleteAccountTap;
 
   const AppSettingsBottomSheet({
     super.key,
     required this.onLogoutTap,
+    this.onDeleteAccountTap,
   });
 
   void _showLogoutConfirmationDialog(BuildContext context) {
@@ -39,6 +41,53 @@ class AppSettingsBottomSheet extends StatelessWidget {
             },
             child: Text(
               'Keluar',
+              style: GoogleFonts.instrumentSans(
+                color: Colors.red,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _confirmDeleteAccount(BuildContext sheetContext) {
+    showDialog(
+      context: sheetContext,
+      builder: (dialogCtx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(
+          'Hapus Akun',
+          style: GoogleFonts.goldman(
+            fontSize: 16,
+            color: const Color(0xFF333333),
+          ),
+        ),
+        content: Text(
+          'Semua data device, riwayat maintenance, dan profil pada akun ini akan dihapus permanen. Lanjutkan?',
+          style: GoogleFonts.instrumentSans(
+            fontSize: 14,
+            color: const Color(0xFF595959),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogCtx),
+            child: Text(
+              'Batal',
+              style: GoogleFonts.instrumentSans(color: Colors.grey),
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialogCtx);
+              Navigator.pop(sheetContext);
+              onDeleteAccountTap?.call();
+            },
+            child: Text(
+              'Hapus Permanen',
               style: GoogleFonts.instrumentSans(
                 color: Colors.red,
                 fontWeight: FontWeight.bold,
@@ -151,6 +200,29 @@ class AppSettingsBottomSheet extends StatelessWidget {
                 ),
               ),
             ),
+
+            const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            height: 44,
+            child: OutlinedButton.icon(
+              onPressed: () => _confirmDeleteAccount(context),
+              icon: const Icon(Icons.delete_forever_rounded, color: Colors.red, size: 20),
+              label: Text(
+                'Hapus Akun',
+                style: GoogleFonts.goldman(
+                  fontSize: 14,
+                  color: Colors.red,
+                ),
+              ),
+              style: OutlinedButton.styleFrom(
+                side: const BorderSide(color: Colors.red, width: 1),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ),
+          ),
           ],
         ),
       ),

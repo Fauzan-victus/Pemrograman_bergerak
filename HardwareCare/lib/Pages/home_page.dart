@@ -457,6 +457,19 @@ class _HomePageState extends State<HomePage> {
           );
           return;
         }
+      } else {
+        // Tolak login jika akun belum pernah didaftarkan
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Akun belum terdaftar. Silakan klik "Create an account" terlebih dahulu.',
+              style: GoogleFonts.instrumentSans(),
+            ),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+        return;
       }
 
       await prefs.setBool('is_logged_in', true);

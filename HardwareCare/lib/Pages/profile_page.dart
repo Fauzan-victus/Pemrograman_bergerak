@@ -404,8 +404,12 @@ class ProfilePage extends StatelessWidget {
     final int daysLeft = _getDaysLeft(laptop.nextMaintenanceDate);
     final bool isWarning = daysLeft <= 7;
 
-    final Color badgeBg = isWarning ? const Color(0xFFFFEBEE) : const Color(0xFFE8F4FD);
-    final Color badgeText = isWarning ? const Color(0xFFE53935) : const Color(0xFF00A3FF);
+    final Color badgeBg = isWarning
+        ? const Color(0xFFFFEBEE)
+        : const Color(0xFFB4C3C2).withValues(alpha: 0.35);
+    final Color badgeText = isWarning
+        ? const Color(0xFFE53935)
+        : const Color(0xFF333333);
 
     final String formattedDate =
         '${laptop.nextMaintenanceDate.day.toString().padLeft(2, '0')}-${laptop.nextMaintenanceDate.month.toString().padLeft(2, '0')}-${laptop.nextMaintenanceDate.year}';

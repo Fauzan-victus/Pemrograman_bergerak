@@ -65,6 +65,7 @@ class _AddLaptopPageState extends State<AddLaptopPage> {
             colorScheme: const ColorScheme.light(
               primary: Color(0xFF333333),
               onPrimary: Colors.white,
+              surface: Colors.white,
               onSurface: Color(0xFF333333),
             ),
           ),
@@ -138,6 +139,31 @@ class _AddLaptopPageState extends State<AddLaptopPage> {
     Navigator.pop(context, newDevice);
   }
 
+  InputDecoration _buildInputDecoration({
+    required IconData prefixIcon,
+    String? hintText,
+  }) {
+    return InputDecoration(
+      prefixIcon: Icon(prefixIcon, color: const Color(0xFF333333), size: 22),
+      hintText: hintText,
+      hintStyle: GoogleFonts.instrumentSans(
+        color: const Color(0xFF9E9E9E),
+        fontSize: 14,
+      ),
+      filled: true,
+      fillColor: Colors.white,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Color(0xFF333333), width: 1),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Color(0xFF333333), width: 1.5),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final String formattedDate = _selectedDate == null
@@ -208,29 +234,20 @@ class _AddLaptopPageState extends State<AddLaptopPage> {
                     'Nama Laptop / Perangkat',
                     style: GoogleFonts.instrumentSans(
                       fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
+                      fontWeight: FontWeight.w500,
+                      color: const Color(0xFF181818),
                     ),
                   ),
                   const SizedBox(height: 8),
                   TextField(
                     controller: _nameController,
-                    style: GoogleFonts.instrumentSans(fontSize: 15),
-                    decoration: InputDecoration(
-                      prefixIcon: const Icon(Icons.laptop_outlined, color: Color(0xFF333333)),
-                      hintText: 'Contoh: Laptop Utama / Laptop...',
-                      hintStyle: GoogleFonts.instrumentSans(color: Colors.grey.shade500),
-                      filled: true,
-                      fillColor: const Color(0xFFF8F9FA),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: Color(0xFF4A5568), width: 1),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: Color(0xFF333333), width: 1.5),
-                      ),
+                    style: GoogleFonts.instrumentSans(
+                      fontSize: 15,
+                      color: const Color(0xFF181818),
+                    ),
+                    decoration: _buildInputDecoration(
+                      prefixIcon: Icons.laptop_outlined,
+                      hintText: 'Contoh: Laptop Utama / Laptop Kerja',
                     ),
                   ),
 
@@ -244,23 +261,23 @@ class _AddLaptopPageState extends State<AddLaptopPage> {
                         'Pilih Merek Laptop',
                         style: GoogleFonts.instrumentSans(
                           fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black,
+                          fontWeight: FontWeight.w500,
+                          color: const Color(0xFF181818),
                         ),
                       ),
                       if (_recommendedMonths != null)
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFE8F4FD),
+                            color: const Color(0xFFB4C3C2).withValues(alpha: 0.35),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
                             'Rekomendasi: $_recommendedMonths Bulan',
                             style: GoogleFonts.instrumentSans(
                               fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: const Color(0xFF00A3FF),
+                              fontWeight: FontWeight.w600,
+                              color: const Color(0xFF333333),
                             ),
                           ),
                         ),
@@ -269,31 +286,31 @@ class _AddLaptopPageState extends State<AddLaptopPage> {
                   const SizedBox(height: 8),
                   DropdownButtonFormField<String>(
                     value: _selectedBrand,
+                    dropdownColor: Colors.white,
+                    icon: const Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      color: Color(0xFF333333),
+                    ),
                     hint: Text(
                       'Pilih Merek Laptop',
                       style: GoogleFonts.instrumentSans(
-                        color: Colors.grey.shade500,
-                        fontSize: 15,
+                        color: const Color(0xFF9E9E9E),
+                        fontSize: 14,
                       ),
                     ),
-                    decoration: InputDecoration(
-                      prefixIcon: const Icon(Icons.laptop_chromebook, color: Color(0xFF333333)),
-                      filled: true,
-                      fillColor: const Color(0xFFF8F9FA),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: Color(0xFF4A5568), width: 1.5),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: Color(0xFF333333), width: 1.5),
-                      ),
+                    decoration: _buildInputDecoration(
+                      prefixIcon: Icons.laptop_chromebook,
                     ),
                     items: _brandRecommendations.keys.map((b) {
                       return DropdownMenuItem(
                         value: b,
-                        child: Text(b, style: GoogleFonts.instrumentSans(fontSize: 15)),
+                        child: Text(
+                          b,
+                          style: GoogleFonts.instrumentSans(
+                            fontSize: 15,
+                            color: const Color(0xFF181818),
+                          ),
+                        ),
                       );
                     }).toList(),
                     onChanged: (val) {
@@ -310,29 +327,20 @@ class _AddLaptopPageState extends State<AddLaptopPage> {
                     'Seri / Tipe Laptop',
                     style: GoogleFonts.instrumentSans(
                       fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
+                      fontWeight: FontWeight.w500,
+                      color: const Color(0xFF181818),
                     ),
                   ),
                   const SizedBox(height: 8),
                   TextField(
                     controller: _typeController,
-                    style: GoogleFonts.instrumentSans(fontSize: 15),
-                    decoration: InputDecoration(
-                      prefixIcon: const Icon(Icons.memory_outlined, color: Color(0xFF333333)),
+                    style: GoogleFonts.instrumentSans(
+                      fontSize: 15,
+                      color: const Color(0xFF181818),
+                    ),
+                    decoration: _buildInputDecoration(
+                      prefixIcon: Icons.memory_outlined,
                       hintText: 'Contoh: Victus 15 / Vivobook 14',
-                      hintStyle: GoogleFonts.instrumentSans(color: Colors.grey.shade500),
-                      filled: true,
-                      fillColor: const Color(0xFFF8F9FA),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: Color(0xFF4A5568), width: 1),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: Color(0xFF333333), width: 1.5),
-                      ),
                     ),
                   ),
 
@@ -343,19 +351,19 @@ class _AddLaptopPageState extends State<AddLaptopPage> {
                     'Jadwal Servis Kedepan',
                     style: GoogleFonts.instrumentSans(
                       fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
+                      fontWeight: FontWeight.w500,
+                      color: const Color(0xFF181818),
                     ),
                   ),
                   const SizedBox(height: 8),
                   GestureDetector(
                     onTap: _pickDate,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8F9FA),
+                        color: Colors.white,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFF4A5568), width: 1),
+                        border: Border.all(color: const Color(0xFF333333), width: 1),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -364,34 +372,40 @@ class _AddLaptopPageState extends State<AddLaptopPage> {
                             formattedDate,
                             style: GoogleFonts.instrumentSans(
                               fontSize: 15,
-                              fontWeight: _selectedDate == null ? FontWeight.normal : FontWeight.bold,
-                              color: _selectedDate == null ? Colors.grey.shade500 : Colors.black,
+                              fontWeight: _selectedDate == null ? FontWeight.normal : FontWeight.w500,
+                              color: _selectedDate == null
+                                  ? const Color(0xFF9E9E9E)
+                                  : const Color(0xFF181818),
                             ),
                           ),
                           const Icon(
-                            Icons.calendar_today_rounded,
-                            color: Color(0xFF00A3FF),
-                            size: 22,
+                            Icons.calendar_today_outlined,
+                            color: Color(0xFF333333),
+                            size: 21,
                           ),
                         ],
                       ),
                     ),
                   ),
 
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
 
-                  // 5. Card Informasi Sisa Waktu (Biru Muda)
+                  // 5. Card Informasi Sisa Waktu (Tema Sage)
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE8F4FD),
-                      borderRadius: BorderRadius.circular(10),
+                      color: const Color(0xFFB4C3C2).withValues(alpha: 0.3),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: const Color(0xFFB4C3C2),
+                        width: 1,
+                      ),
                     ),
                     child: Row(
                       children: [
                         const Icon(
                           Icons.access_time_rounded,
-                          color: Color(0xFF00A3FF),
+                          color: Color(0xFF333333),
                           size: 20,
                         ),
                         const SizedBox(width: 10),
@@ -402,8 +416,8 @@ class _AddLaptopPageState extends State<AddLaptopPage> {
                                 : 'Sisa waktu: $_daysLeft Hari Lagi dari hari ini',
                             style: GoogleFonts.instrumentSans(
                               fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                              color: const Color(0xFF00A3FF),
+                              fontWeight: FontWeight.w600,
+                              color: const Color(0xFF333333),
                             ),
                           ),
                         ),
@@ -411,17 +425,19 @@ class _AddLaptopPageState extends State<AddLaptopPage> {
                     ),
                   ),
 
-                  const SizedBox(height: 28),
+                  const SizedBox(height: 30),
 
-                  // Tombol Simpan Laptop (Gelap)
+                  // Tombol Simpan Laptop (Tema Sage HardwareCare)
                   SizedBox(
                     width: double.infinity,
-                    height: 48,
+                    height: 46,
                     child: ElevatedButton(
                       onPressed: _submitData,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF0D141C),
-                        foregroundColor: Colors.white,
+                        backgroundColor: const Color(0xFFB4C3C2),
+                        foregroundColor: Colors.black,
+                        elevation: 2,
+                        shadowColor: const Color.fromRGBO(0, 0, 0, 0.25),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
                         ),
@@ -431,7 +447,7 @@ class _AddLaptopPageState extends State<AddLaptopPage> {
                         style: GoogleFonts.goldman(
                           fontSize: 16,
                           fontWeight: FontWeight.w400,
-                          color: Colors.white,
+                          color: Colors.black,
                         ),
                       ),
                     ),
